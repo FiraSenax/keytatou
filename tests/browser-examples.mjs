@@ -38,6 +38,26 @@ export async function checkExamples(page, url) {
       assert.equal(await page.locator('#fit-confirmed').isChecked(),false);
       if (photo) {
         assert.equal(await page.locator('#artwork-title').textContent(),'Cosmic Cliffs');
+        const viewport = page.viewportSize();
+        await page.setViewportSize({width:390,height:844});
+        const back=page.getByRole('link',{name:/Design gallery.*frank\.cloud/i});
+        assert.ok(await back.isVisible());
+        assert.equal(await back.getAttribute('href'),'https://frank.cloud/projects/keytatou#kt-gallery-title');
+        await back.click({trial:true});
+        assert.ok((await back.boundingBox()).height>=44);
+        const ratio=await page.locator('#photo-credit').evaluate(node=>{
+          const {color,backgroundColor}=getComputedStyle(node);
+          const luminance=rgb=>{
+            const parts=rgb.match(/[\d.]+/g).map(Number);
+            if(parts.length>3 && parts[3]!==1)throw Error('Use an opaque credit background');
+            return parts.slice(0,3).map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+              .reduce((n,c,i)=>n+c*[.2126,.7152,.0722][i],0);
+          };
+          const a=luminance(color),b=luminance(backgroundColor);
+          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        });
+        assert.ok(ratio>=4.5,'Photo credit should be readable on the proof board');
+        await page.setViewportSize(viewport);
         const linked = await pixel();
         await open('');
         await page.locator('#project-file').setInputFiles({name:'preview.json',mimeType:'application/json',buffer:bytes});
