@@ -1,0 +1,62 @@
+{
+  "projectType": "yubikey-designer",
+  "schemaVersion": 1,
+  "config": {
+    "schemaVersion": 1,
+    "styleId": "atelier-hibiskus",
+    "name": "Valerie",
+    "names": [
+      "Valerie"
+    ],
+    "numbering": {
+      "enabled": false,
+      "start": 1,
+      "count": 1
+    },
+    "model": "standard",
+    "side": "back",
+    "mode": "uv",
+    "geometryProfile": "scan-v2",
+    "frontConfirmed": false,
+    "geometryConfirmed": false,
+    "fontFamily": "brush",
+    "textColor": null,
+    "artDataUrl": null,
+    "artFit": {
+      "zoom": 1,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "layers": {
+      "white": true,
+      "varnish": "none"
+    },
+    "laser": {
+      "invert": false,
+      "threshold": 128,
+      "dither": "threshold"
+    },
+    "placement": {
+      "art": {
+        "x": 0,
+        "y": 0,
+        "scale": 1,
+        "rotation": 0
+      },
+      "text": {
+        "x": 0,
+        "y": 0,
+        "scale": 1,
+        "rotation": 0
+      },
+      "mark": {
+        "x": 0,
+        "y": 0,
+        "scale": 1,
+        "rotation": 0
+      }
+    },
+    "mark": null,
+    "lettering": null
+  }
+}

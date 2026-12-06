@@ -3,6 +3,9 @@
 export const LANGUAGES=Object.freeze({de:'Deutsch',en:'English',fr:'Français',sv:'Svenska',es:'Español'});
 const order=Object.keys(LANGUAGES), storageKey='keytatou-studio-language';
 const source=`
+Motivgalerie|Design gallery|Galerie de motifs|Motivgalleri|Galería de diseños
+Ausschnitt aus der Webb-Aufnahme|Crop of the Webb image|Recadrage de l’image de Webb|Utsnitt ur Webbs bild|Recorte de la imagen de Webb
+Das Beispiel konnte nicht geöffnet werden. Du kannst im Studio ein Motiv auswählen.|This example could not be opened. Choose a design in the studio.|Impossible d’ouvrir cet exemple. Choisissez un motif dans le studio.|Exemplet kunde inte öppnas. Välj ett motiv i studion.|No se ha podido abrir este ejemplo. Elige un diseño en el estudio.
 Für die automatische Vorschau brauchst du Chrome oder Playwright Chromium sowie playwright-core. Öffne das Projekt alternativ im Studio.|Automated previews require Chrome or Playwright Chromium and playwright-core. You can also open the project in Studio.|L’aperçu automatique nécessite Chrome ou Playwright Chromium et playwright-core. Vous pouvez aussi ouvrir le projet dans le studio.|Automatisk förhandsvisning kräver Chrome eller Playwright Chromium och playwright-core. Du kan även öppna projektet i studion.|La vista previa automática requiere Chrome o Playwright Chromium y playwright-core. También puedes abrir el proyecto en el estudio.
 Symbolgalerie|Symbol gallery|Galerie de symboles|Symbolgalleri|Galería de símbolos
 Symbolfarbe|Symbol colour|Couleur du symbole|Symbolfärg|Color del símbolo

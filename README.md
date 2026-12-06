@@ -8,6 +8,10 @@
 
 KeyTatou pairs a [skill for ChatGPT, Codex and Claude](SKILL.md) with a browser editor for the YubiKey 5C NFC and the separate Bio profile. [Open the studio](https://firasenax.github.io/keytatou/) and try Hibiskusnacht, Nach dem Biss, Chromschädel or a monochrome swarm of bats. Ring, contact and LED clearances follow the selected hardware profile from the first thumbnail through to export.
 
+Browse the [project gallery on frank.cloud](https://frank.cloud/projects/keytatou#kt-gallery-title) or [edit Cosmic Cliffs in the studio](https://firasenax.github.io/keytatou/?lang=en&example=cosmic-cliffs). Gallery links select one of eight bundled public designs. Personal edits stay in the browser. The downloaded JSON can be reopened offline.
+
+The Cosmic Cliffs example contains a crop of [Webb’s image of the Carina Nebula](https://esawebb.org/images/weic2205a/) by NASA, ESA, CSA, and STScI under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The studio adds editable lettering and a keyring cutout. This image retains its own licence.
+
 [Quick guide (DE)](docs/guide.html) · [Catalog with rear ring clearance](docs/style-gallery.svg) · [Fit and calibration](references/scan-v2.md) · [Artwork provenance](references/rights-and-provenance.md)
 
 ## Choose your language

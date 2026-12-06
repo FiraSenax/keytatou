@@ -202,3 +202,7 @@ body[data-process=laser] .bench-tabs{background:#e7e6e5}
 .bench-dialog .dialog-header{background:var(--paper);border-color:var(--line)}
 .bench-dialog .dialog-header h2{font-family:Georgia,serif;font-weight:400}
 .bench-dialog .icon-button{background:var(--stage);color:var(--ink);border-color:var(--line)}
+
+.photo-credit { margin: 10px 0; font-size: 12px; line-height: 1.5; }
+.photo-credit a { color: inherit; text-underline-offset: 2px; }
+.example-error { padding: .7rem; border: 1px solid currentColor; font-size: 14px; }
