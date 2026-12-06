@@ -40,7 +40,7 @@ function manifest(dir) {
 
 function verify(root, dir, repository = process.env.GITHUB_REPOSITORY) {
   assert(fs.lstatSync(dir).isDirectory(), 'Expected a site directory');
-  const allowed = [...files, manifestName, 'docs', 'web', 'assets', 'assets/plates'].sort();
+  const allowed = [...files, manifestName, 'docs', 'web', 'assets', 'assets/plates', 'web/examples'].sort();
   const actual = fs.readdirSync(dir, {recursive: true}).map(n => n.split(path.sep).join('/')).sort();
   assert.deepEqual(actual, allowed, 'Unexpected site inventory');
   for (const f of files) {

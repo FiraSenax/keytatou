@@ -161,7 +161,8 @@ function syncAtelier(){
   $('sheet-kind').textContent=laser?t('GRAVUR'):state.artDataUrl?t('EIGENES BILD'):style?.plate?t('ILLUSTRATION'):t('GRAFIK');
   const catalog=activeCatalog(), i=catalog.findIndex(s=>s.id===state.styleId);
   $('sheet-id').textContent=state.artDataUrl||i<0?t('EIGENES BLATT'):t('BLATT {0}',String(i+1).padStart(3,'0'));
-  $('artwork-title').textContent=state.artDataUrl?t('Eigenes Motiv'):t(style?.label||'Hibiskusnacht');
+  $('photo-credit').hidden=!showsWebb();
+  $('artwork-title').textContent=showsWebb()?'Cosmic Cliffs':state.artDataUrl?t('Eigenes Motiv'):t(style?.label||'Hibiskusnacht');
   $('artwork-group').textContent=state.artDataUrl?t('Import'):t(style?categoryOf(style):'Florales');
   $('brief-sample').textContent=laser?t('z. B. zwei ausgebreitete Fledermausflügel'):t('z. B. schwarzer Samt, silberne Falter, weiche Pinselschrift');
 }
@@ -350,8 +351,63 @@ async function applyArtwork(dataUrl, label) {
   automatic=false;bench.reset();state.placement.art=identity();state.artDataUrl = art; state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; ui.artworkName = label;
   syncForm(); schedulePreview();
 }
+// Shared links select packaged public projects. Never resolve an incoming URL as a file.
+const examples = new Set(['cosmic-cliffs', 'hibiscus-night', 'koi-pond', 'blood-moon-flight',
+  'saturn', 'hibiscus-seal', 'silver-fish', 'night-swarm']);
+const exampleError = 'Das Beispiel konnte nicht geöffnet werden. Du kannst im Studio ein Motiv auswählen.';
+const photoCredit = Object.freeze({
+  title: 'NIRCam Image of the “Cosmic Cliffs” in Carina',
+  credit: 'NASA, ESA, CSA, and STScI',
+  source: 'https://esawebb.org/images/weic2205a/',
+  license: 'CC BY 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  adaptation: 'Photo resized and cropped to the KeyTatou panel. Editable lettering and a keyring cutout are applied by the studio.'
+});
+// Match the public crop itself on local imports too. No filename or credit in an
+// untrusted file can label a different picture as Webb imagery.
+let webbCrop = null;
+const showsWebb = () => !!webbCrop && state.artDataUrl === webbCrop;
+async function isWebbCrop(data) {
+  if (!data || data.length !== 447423 || !globalThis.crypto?.subtle) return false;
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+  const digest = Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2,'0')).join('');
+  return digest === 'e38993357664912586b92413f62429e05480cd86173eec0affe44fda0bd48f01';
+}
+async function acceptProject(text, example='') {
+  const loaded = parseProject(text);
+  if (!ui.catalog.some(style => style.id === loaded.styleId)) throw new Error(t('Dieses Projekt verwendet einen nicht verfügbaren Designstil.'));
+  if (loaded.lettering) await checkLettering(loaded.lettering.dataUrl);
+  const photo = await isWebbCrop(loaded.artDataUrl);
+  if (example === 'cosmic-cliffs' && !photo) throw new Error(t(exampleError));
+  if (loaded.mark || loaded.artDataUrl) await renderPreview(loaded);
+  bench.reset(); automatic=false; suggestion=null; workspaces.clear();
+  ui.category='all'; ui.search=''; $('style-search').value=''; ui.preview=null;
+  Object.assign(state, loaded); setView('print'); resetGrid();
+  webbCrop = photo ? loaded.artDataUrl : null;
+  ui.artworkName = photo ? 'Cosmic Cliffs' : loaded.artDataUrl ? {key:'Motiv aus deinem Projekt'} : '';
+  $('example-error').hidden = true;
+}
+async function openExample(id) {
+  if (!examples.has(id) || $('keytatou-assets') || !['https:', 'http:'].includes(location.protocol)) throw new Error(t(exampleError));
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 12000);
+  try {
+    const response = await fetch(new URL('./web/examples/'+id+'.json', location.href), {
+      mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', signal:abort.signal
+    });
+    if (!response.ok) throw new Error(t(exampleError));
+    const text = await response.text();
+    if (text.length > 500000) throw new Error(t(exampleError));
+    await acceptProject(text,id);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function saveProject() {
-  try { readForm(); const result = serializeProject(state); download(new Blob([result], { type: 'application/json' }), 'KeyTatou_Projekt.json'); toast(t('Projekt gespeichert. Verbindungscodes bleiben im Browser.')); }
+  try { readForm(); let result = serializeProject(state);
+    if (showsWebb()) result = JSON.stringify({artworkCredit:photoCredit, ...JSON.parse(result)}, null, 2) + '\n';
+    download(new Blob([result], { type: 'application/json' }), 'KeyTatou_Projekt.json'); toast(t('Projekt gespeichert. Verbindungscodes bleiben im Browser.')); }
   catch (error) { toast(message(error), true); }
 }
 
@@ -579,12 +635,8 @@ function bindEvents() {
     const file = event.target.files?.[0]; if (!file) return;
     try {
       if (file.size > 36_500_000) throw new Error(t('Die Projektdatei ist zu groß.'));
-      const loaded = parseProject(await file.text());
-      if (!ui.catalog.some(style => style.id === loaded.styleId)) throw new Error(t('Dieses Projekt verwendet einen nicht verfügbaren Designstil.'));
-      if(loaded.lettering)await checkLettering(loaded.lettering.dataUrl);
-      if(loaded.mark)await renderPreview(loaded);
-      bench.reset();automatic=false;suggestion=null;workspaces.clear();ui.category='all';ui.search='';$('style-search').value='';ui.preview=null;
-      Object.assign(state, loaded);setView('print');resetGrid(); ui.artworkName = loaded.artDataUrl ? {key:'Motiv aus deinem Projekt'} : ''; syncForm(); renderStyleGrid(); schedulePreview();
+      await acceptProject(await file.text());
+      syncForm(); renderStyleGrid(); schedulePreview();
       toast(t('Projekt geöffnet. Die Passung für den aktuellen Key bitte erneut prüfen.'));
     } catch (error) { toast(message(error), true); } finally { event.target.value = ''; }
   });
@@ -605,6 +657,8 @@ async function init() {
     if($('repository-link').href.startsWith('https://github.com/'))$('repository-link').setAttribute('aria-label',t('Quellcode auf GitHub'));
     schedulePreview();
   });
+  const ids = new URL(location.href).searchParams.getAll('example');
+  if (ids.length) document.body.inert=true;
   bindEvents(); setExportAvailability(false); syncForm(); syncAiState();
   try { const endpoint = localStorage.getItem('keytatou-local-endpoint') ?? localStorage.getItem('keychromatic-local-endpoint'); if (endpoint) $('ai-endpoint').value = endpoint; } catch { /* Continue without storage. */ }
   const repository = document.querySelector('meta[name="repository-url"]')?.content;
@@ -612,11 +666,15 @@ async function init() {
   try {
     const assets = await loadAssets(); ui.catalog = assets.catalog; ui.ready = true;
     if (!ui.catalog.some(style => style.id === state.styleId)) state.styleId = ui.catalog[0].id;
+    if (ids.length) {
+      try { await openExample(ids.length === 1 ? ids[0] : ''); }
+      catch { $('example-error').hidden = false; }
+    }
     renderCategories(); renderStyleGrid(); syncForm(); await updatePreview();
   } catch (error) {
     $('style-grid').replaceChildren(); $('preview-loading').hidden = true; $('preview-status').className = 'preview-status error'; $('preview-status-text').textContent = t('Designbibliothek nicht verfügbar');
     $('export-message').className = 'export-message error'; $('export-message').textContent = `${message(error)} ${t('Öffne die App über GitHub Pages oder den lokalen Dienst.')}`;
     toast(message(error), true);
-  }
+  } finally { if (ids.length) document.body.inert=false; }
 }
 if (typeof document !== 'undefined') init();

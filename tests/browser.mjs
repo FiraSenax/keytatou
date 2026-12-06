@@ -1,3 +1,4 @@
+import {checkExamples} from './browser-examples.mjs';
 import {checkWorkbench} from './browser-workbench.mjs';
 import os from 'node:os';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -53,6 +54,8 @@ try {
     assert.equal(await file.failure(), null);
     return await file.path();
   };
+  const examplePage = await context.newPage();
+  try { await checkExamples(examplePage,url); } finally { await examplePage.close(); }
   await checkWorkbench(page,url);
   await page.goto(url);
   await page.locator('#key-preview').waitFor();

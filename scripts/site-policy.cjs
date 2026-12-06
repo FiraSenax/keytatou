@@ -13,6 +13,14 @@ const files = Object.freeze([
     if(!/^[a-z][a-z0-9-]{0,40}$/.test(id)) throw new Error('Invalid illustration id');
     return 'assets/plates/'+id+'.jpg';
   }),
+  'web/examples/blood-moon-flight.json',
+  'web/examples/cosmic-cliffs.json',
+  'web/examples/hibiscus-night.json',
+  'web/examples/hibiscus-seal.json',
+  'web/examples/koi-pond.json',
+  'web/examples/night-swarm.json',
+  'web/examples/saturn.json',
+  'web/examples/silver-fish.json',
   'web/i18n.js',
   'web/guide.js',
   'web/brush.js',
