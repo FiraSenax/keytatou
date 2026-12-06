@@ -203,6 +203,10 @@ body[data-process=laser] .bench-tabs{background:#e7e6e5}
 .bench-dialog .dialog-header h2{font-family:Georgia,serif;font-weight:400}
 .bench-dialog .icon-button{background:var(--stage);color:var(--ink);border-color:var(--line)}
 
-.photo-credit { margin: 10px 0; font-size: 12px; line-height: 1.5; }
+.photo-credit { margin: 10px 0; padding: 7px 10px; border-radius: 6px; background: #302631; color: #f4e9ee; font-size: 12px; line-height: 1.5; }
+.gallery-link { display: inline-flex; align-items: center; padding: 0 6px; gap: 5px; min-height: 36px; color: #73233c; font-size: 13px; text-decoration: none; }
+.gallery-link span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.gallery-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media(max-width: 680px) { .gallery-link { min-height: 44px; padding-inline: 0; } }
 .photo-credit a { color: inherit; text-underline-offset: 2px; }
 .example-error { padding: .7rem; border: 1px solid currentColor; font-size: 14px; }
