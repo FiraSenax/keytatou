@@ -15,9 +15,11 @@ if (styles.length !== 138 || new Set(styles.map(s => s.id)).size !== 138) throw 
 const geometryBytes = fs.readFileSync(path.join(root, 'assets/geometry.json'));
 const geometry = JSON.parse(geometryBytes);
 if (geometry.panel.width !== 32 || geometry.panel.height !== 17) throw new Error('Unexpected print profile dimensions.');
+const webbExample = JSON.parse(fs.readFileSync(path.join(root, 'web/examples/cosmic-cliffs.json'), 'utf8'));
 const catalog = {
   version: 1,
   seed: 1,
+  webbTextPlacement: webbExample.config.placement.text,
   source: 'Generated illustrations and original SVG recipes, with a separate engraving edition.',
   geometryFileSha256: crypto.createHash('sha256').update(geometryBytes).digest('hex'),
   styles: styles.map(style => {

@@ -59,6 +59,20 @@ function download(blob, filename) {
 const workspaces=new Map();
 const freshArt=mode=>({styleId:mode==='uv'?'atelier-hibiskus':'druck-flug',artDataUrl:null,artFit:{zoom:1,offsetX:0,offsetY:0},textColor:null});
 let automatic=false,suggestion=null;
+// The gallery composes lettering around its own artwork. Keep any adjustments
+// the user made when that artwork is replaced.
+let exampleTextPlacement = null;
+function leaveExampleArtwork() {
+  if (!exampleTextPlacement) return;
+  const text = state.placement.text;
+  if (text.x === exampleTextPlacement.x && text.y === exampleTextPlacement.y) {
+    text.x = 0;
+    text.y = 0;
+  }
+  if (text.scale === exampleTextPlacement.scale) text.scale = 1;
+  if (text.rotation === exampleTextPlacement.rotation) text.rotation = 0;
+  exampleTextPlacement = null;
+}
 const edited=()=>{automatic=false;syncAtelier();};
 const bench=workbench({ui,state,edit:edited,schedule:schedulePreview,availability:setExportAvailability,doExport,download,toast});
 function switchMode(mode){
@@ -66,7 +80,7 @@ function switchMode(mode){
   bench.reset();
   const keys=[...Object.keys(freshArt(mode)),'placement','mark'];
   const values=Object.fromEntries(keys.map(k=>[k,state[k]]));
-  workspaces.set(state.mode,{automatic,values,category:ui.category,search:ui.search,artworkName:ui.artworkName,view:ui.view});
+  workspaces.set(state.mode,{automatic,values,exampleTextPlacement,category:ui.category,search:ui.search,artworkName:ui.artworkName,view:ui.view});
   let target=workspaces.get(mode);
   const paired=pairedStyleId(state.styleId,mode);
   const match=state.artDataUrl?(mode==='laser'?'druck-pur':state.styleId):paired;
@@ -75,9 +89,10 @@ function switchMode(mode){
   if(!target||target.automatic){
     const next={...freshArt(mode),styleId:match,placement:structuredClone(state.placement),mark:state.mark};
     if(state.artDataUrl){next.artDataUrl=state.artDataUrl;next.artFit={...state.artFit};}
-    target={automatic:true,values:next,artworkName:state.artDataUrl?ui.artworkName:'',view:target?.view};
+    target={automatic:true,values:next,exampleTextPlacement,artworkName:state.artDataUrl?ui.artworkName:'',view:target?.view};
   }
   automatic=target.automatic;
+  exampleTextPlacement = target.exampleTextPlacement;
   suggestion=!state.artDataUrl?ui.catalog.find(s=>s.id===paired):null;
   Object.assign(state,target.values,{mode});
   ui.category=target?.category||'all';ui.search=target?.search||'';ui.artworkName=target?.artworkName||'';
@@ -99,7 +114,9 @@ function thumbnail(style) {
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
 }
 function chooseStyle(style){
-  bench.reset();automatic=false;suggestion=null;state.placement.art=identity();
+  bench.reset();
+  if (state.artDataUrl || state.styleId !== style.id) leaveExampleArtwork();
+  automatic=false;suggestion=null;state.placement.art=identity();
   Object.assign(state,freshArt(state.mode),{styleId:style.id});
   ui.artworkName='';
   syncForm();renderStyleGrid();schedulePreview();
@@ -302,7 +319,7 @@ async function updatePreview() {
     setExportAvailability(result.productionAllowed,true);
   } catch (error) {
     if (revision !== ui.previewRevision) return;
-    ui.preview = null; $('preview-loading').hidden = true; $('key-preview').classList.add('updating');
+    ui.preview = null; bench.drawFrame(null); $('preview-loading').hidden = true; $('key-preview').classList.add('updating');
     $('preview-status').className = 'preview-status error'; $('preview-status-text').textContent = t('Eingaben prüfen');
     $('export-message').textContent = message(error); $('export-message').className = 'export-message error';
     setExportAvailability(false);
@@ -348,7 +365,9 @@ async function imageDataUrl(dataUrl) {
 }
 async function applyArtwork(dataUrl, label) {
   const mode=state.mode,art=await imageDataUrl(dataUrl);if(state.mode!==mode)return;
-  automatic=false;bench.reset();state.placement.art=identity();state.artDataUrl = art; state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; ui.artworkName = label;
+  bench.reset();
+  if (state.artDataUrl !== art) leaveExampleArtwork();
+  automatic=false;state.placement.art=identity();state.artDataUrl = art; state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; ui.artworkName = label;
   syncForm(); schedulePreview();
 }
 // Shared links select packaged public projects. Never resolve an incoming URL as a file.
@@ -382,6 +401,7 @@ async function acceptProject(text, example='') {
   if (loaded.mark || loaded.artDataUrl) await renderPreview(loaded);
   bench.reset(); automatic=false; suggestion=null; workspaces.clear();
   ui.category='all'; ui.search=''; $('style-search').value=''; ui.preview=null;
+  exampleTextPlacement = example ? { ...loaded.placement.text } : photo ? ui.webbTextPlacement : null;
   Object.assign(state, loaded); setView('print'); resetGrid();
   webbCrop = photo ? loaded.artDataUrl : null;
   ui.artworkName = photo ? 'Cosmic Cliffs' : loaded.artDataUrl ? {key:'Motiv aus deinem Projekt'} : '';
@@ -628,7 +648,7 @@ function bindEvents() {
     try { if (file.size > 20_000_000) throw new Error(t('Bitte ein Bild mit höchstens 20 MB auswählen.')); await applyArtwork(await readFile(file), file.name); toast(t('Dein Motiv wurde übernommen.')); }
     catch (error) { toast(message(error), true); } finally { event.target.value = ''; }
   });
-  $('clear-art').addEventListener('click', () => { automatic=false;state.artDataUrl = null; ui.artworkName = ''; state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; syncForm(); schedulePreview(); });
+  $('clear-art').addEventListener('click', () => { leaveExampleArtwork();automatic=false;state.artDataUrl = null; ui.artworkName = ''; state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; syncForm(); schedulePreview(); });
   $('reset-art-fit').addEventListener('click', () => { automatic=false;state.artFit = { zoom: 1, offsetX: 0, offsetY: 0 }; syncForm(); schedulePreview(); });
   $('save-project').addEventListener('click', saveProject); $('load-project').addEventListener('click', () => $('project-file').click());
   $('project-file').addEventListener('change', async event => {
@@ -664,7 +684,10 @@ async function init() {
   const repository = document.querySelector('meta[name="repository-url"]')?.content;
   if (repository && /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/.test(repository)) { $('repository-link').href = repository; $('repository-link').setAttribute('aria-label', t('Quellcode auf GitHub')); }
   try {
-    const assets = await loadAssets(); ui.catalog = assets.catalog; ui.ready = true;
+    const assets = await loadAssets();
+    ui.catalog = assets.catalog;
+    ui.webbTextPlacement = assets.webbTextPlacement;
+    ui.ready = true;
     if (!ui.catalog.some(style => style.id === state.styleId)) state.styleId = ui.catalog[0].id;
     if (ids.length) {
       try { await openExample(ids.length === 1 ? ids[0] : ''); }

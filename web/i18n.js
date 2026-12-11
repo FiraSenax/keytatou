@@ -3,6 +3,11 @@
 export const LANGUAGES=Object.freeze({de:'Deutsch',en:'English',fr:'Français',sv:'Svenska',es:'Español'});
 const order=Object.keys(LANGUAGES), storageKey='keytatou-studio-language';
 const source=`
+Schriftgröße|Lettering size|Taille du lettrage|Textstorlek|Tamaño del texto
+Schriftgröße ändern|Resize lettering|Redimensionner le lettrage|Ändra textstorlek|Cambiar el tamaño del texto
+Name verschieben|Move name|Déplacer le nom|Flytta namnet|Mover nombre
+Zentrieren|Center|Centrer|Centrera|Centrar
+Im Beschriftungsbereich zentrieren|Center in the lettering area|Centrer dans la zone de lettrage|Centrera i textytan|Centrar en el área de texto
 Motivgalerie|Design gallery|Galerie de motifs|Motivgalleri|Galería de diseños
 Ausschnitt aus der Webb-Aufnahme|Crop of the Webb image|Recadrage de l’image de Webb|Utsnitt ur Webbs bild|Recorte de la imagen de Webb
 Das Beispiel konnte nicht geöffnet werden. Du kannst im Studio ein Motiv auswählen.|This example could not be opened. Choose a design in the studio.|Impossible d’ouvrir cet exemple. Choisissez un motif dans le studio.|Exemplet kunde inte öppnas. Välj ett motiv i studion.|No se ha podido abrir este ejemplo. Elige un diseño en el estudio.
