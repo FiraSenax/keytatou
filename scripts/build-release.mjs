@@ -31,7 +31,7 @@ export const inventory=Object.freeze([
     'test_geometry','test_numbering','test_standalone','test_styles'].map(f=>'scripts/'+f+'.cjs'),
   'scripts/test_web_state.mjs',
   'tests/site-integrity.cjs','tests/test_web_core.cjs','tests/check_batch.py',
-  ...['atelier','browser-languages','browser-workbench','composition','browser','build-release','image-tools','languages','skill-languages'].map(f=>'tests/'+f+'.mjs')
+  ...['atelier','browser-examples','browser-languages','browser-workbench','composition','browser','build-release','image-tools','languages','skill-languages'].map(f=>'tests/'+f+'.mjs')
 ].sort());
 
 export async function makeSkill(source=root) {

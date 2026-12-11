@@ -42,7 +42,7 @@ Run this in a fresh directory with a current authenticated GitHub CLI. Choose a 
 ```sh
 set -eu
 repo=FiraSenax/keytatou
-tag=v0.8.0
+tag=v0.8.1
 gh release verify "$tag" --repo "$repo"
 revision=$(gh api "repos/$repo/commits/$tag" --jq '.sha')
 for file in keytatou.zip keytatou-offline.html; do
