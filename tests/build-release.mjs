@@ -19,6 +19,7 @@ test('release is reproducible, has a bounded inventory and works after unpacking
   const list=execFileSync('unzip',['-Z1',archive],{encoding:'utf8'}).trim().split('\n');
   assert.deepEqual(list,inventory.map(f=>'keytatou/'+f));
   assert(list.includes('keytatou/SKILL.md'));
+  assert(list.includes('keytatou/tests/browser-examples.mjs'));
   assert.equal(list.filter(f=>f.startsWith('keytatou/assets/plates/')).length,44);
   execFileSync('unzip',['-q',archive,'-d',tmp]);
   fs.writeFileSync(path.join(skill,'draft.json'),'private');
