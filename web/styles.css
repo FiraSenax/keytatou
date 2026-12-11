@@ -210,3 +210,59 @@ body[data-process=laser] .bench-tabs{background:#e7e6e5}
 @media(max-width: 680px) { .gallery-link { min-height: 44px; padding-inline: 0; } }
 .photo-credit a { color: inherit; text-underline-offset: 2px; }
 .example-error { padding: .7rem; border: 1px solid currentColor; font-size: 14px; }
+
+.name-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin-top: 12px;
+}
+.name-layout label { font-size: 12px; font-weight: 600 }
+.name-layout output { font: 500 12px var(--font); font-variant-numeric: tabular-nums }
+.name-layout input[type=range] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.name-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px }
+.name-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 9px;
+  font: 600 12px var(--font);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.name-actions svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+.name-actions button:enabled:hover { color: var(--accent); background: var(--pale) }
+.name-actions button:disabled { opacity: .48 }
+#drag-surface.direct-name { pointer-events: none; touch-action: auto }
+#drag-surface.direct-name:focus-visible { outline: none }
+#drag-surface.direct-name #drag-frame {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+}
+#drag-surface.direct-name:focus #drag-frame,
+#drag-surface.direct-name.dragging #drag-frame { opacity: 1 }
+#drag-surface.direct-name.dragging #drag-frame { cursor: grabbing }
+#drag-surface.direct-name #arr-handle { visibility: hidden }
+#drag-surface.direct-name:focus #arr-handle { visibility: visible }
+@media (hover: hover) {
+  #drag-surface.direct-name #drag-frame:hover { opacity: 1 }
+  #drag-surface.direct-name #drag-frame:hover #arr-handle { visibility: visible }
+}
+@media (pointer: coarse) {
+  .name-layout input[type=range], .name-actions button { min-height: 44px }
+  #drag-surface.direct-name #arr-handle { width: 30px; height: 30px; right: -15px; bottom: -15px }
+  #drag-surface.direct-name #arr-handle::before { inset: -7px }
+}

@@ -16,6 +16,7 @@ export async function checkExamples(page, url) {
     const data=ctx.getImageData(0,0,c.width,c.height).data;
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).join(',');
   });
+  const ready = () => page.locator('#key-preview:not(.updating)').waitFor();
   const open = async q => {
     await page.goto(url+'?lang=en'+q);
     await page.locator('#key-preview').waitFor();
@@ -74,6 +75,41 @@ export async function checkExamples(page, url) {
         assert.equal((await saved()).artworkCredit,undefined);
       }
     }
+    await open('&example=hibiscus-night');
+    const hibiscusPixels = await pixel();
+    const centered = (await saved()).config.placement.text;
+    const pickHibiscus = async () => {
+      await page.locator('[data-style=atelier-hibiskus]').click();
+      await page.locator('#name-input').fill('Valerie');
+      await ready();
+    };
+    const photoFile = await readFile(new URL('../web/examples/cosmic-cliffs.json', import.meta.url));
+    const photo = JSON.parse(photoFile);
+    for (const source of ['link', 'file']) {
+      await open(source === 'link' ? '&example=cosmic-cliffs' : '');
+      if (source === 'file') {
+        await page.locator('#project-file').setInputFiles({name:'gallery.json', mimeType:'application/json', buffer:photoFile});
+        await page.waitForFunction(() => document.getElementById('photo-credit').hidden === false);
+      }
+      await page.locator('#name-input').fill('Valerie');
+      assert.deepEqual((await saved()).config.placement.text, photo.config.placement.text);
+      await pickHibiscus();
+      assert.deepEqual((await saved()).config.placement.text, centered, source);
+      assert.equal(await pixel(), hibiscusPixels, 'Valerie should occupy the same space as the original Hibiscus Night lettering');
+    }
+    // An edited photo project can have its own placement even after reopening it.
+    photo.config.placement.text.x = -1;
+    await page.locator('#project-file').setInputFiles({
+      name:'my-photo.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(photo))
+    });
+    await page.waitForFunction(() => document.getElementById('photo-credit').hidden === false);
+    await pickHibiscus();
+    assert.deepEqual((await saved()).config.placement.text, {...centered, x:-1, y:photo.config.placement.text.y});
+    await open('&example=cosmic-cliffs');
+    await page.locator('#name-scale').press('ArrowRight');
+    await pickHibiscus();
+    assert.deepEqual((await saved()).config.placement.text, {...centered, scale:.85});
+
     const start=record.length;
     for (const q of ['&example=unknown','&example=..%2Fother','&example=saturn&example=cosmic-cliffs']) {
       await open(q);
@@ -86,6 +122,6 @@ export async function checkExamples(page, url) {
     await page.unroute('**/web/examples/saturn.json');
     await page.goto(url+'?lang=de');
     await page.locator('#key-preview').waitFor();
-    console.log('Eight linked examples, identical manual photo preview, editable name, attribution and invalid links checked.');
+    console.log('Eight linked examples, linked and imported photo layouts, centered Valerie proof, personal adjustments, attribution and invalid links checked.');
   } finally { page.off('request',watch); }
 }

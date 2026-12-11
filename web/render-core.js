@@ -179,7 +179,7 @@ export async function loadAssets() {
         || /<(?:script|foreignObject|iframe|image)\b|\bon\w+\s*=|(?:href|src)\s*=/iu.test(style.defs + style.body + (style.laserBody||'') + (style.emblem||''))
         || /url\(\s*[^#]/iu.test(style.defs + style.body + (style.laserBody||'') + (style.emblem||''))) throw new Error(t('Der Katalog enthält eine nicht erlaubte externe Grafik.'));
     }
-    return { catalog, geometry };
+    return { catalog, geometry, webbTextPlacement: catalogFile.webbTextPlacement };
   })().catch(error => { assetsPromise = undefined; throw error; });
   return assetsPromise;
 }
@@ -316,6 +316,7 @@ export async function checkLettering(dataUrl) {
   const value=normalizeConfig({name:'A',lettering:{text:'A',dataUrl}});
   await customOutline(value.lettering);
 }
+const MIN_LETTERING_HEIGHT_MM = 1.15;
 function drawName(context, text, config, color, mono = false, outline=null) {
   if (!text) return { textHeightMm: null, textBoundsMm: null, textSource:'empty' };
   const fallback=config.fontFamily==='brush' && !outline;
@@ -328,7 +329,7 @@ function drawName(context, text, config, color, mono = false, outline=null) {
   const maxWidth = config.side === 'back' ? 22 : zone.maxWidth;
   const maxHeight = config.side === 'back' ? 6.2 : zone.maxHeight;
   const scale = Math.min(maxWidth / inkWidth, maxHeight / inkHeight), width = inkWidth * scale, height = inkHeight * scale;
-  if (!Number.isFinite(scale) || height * config.placement.text.scale < 1.15) { context.restore(); throw new Error(t('„{0}“ wird kleiner als 1,15 mm. Bitte Beschriftung kürzen oder eine schmalere Schrift wählen.',text)); }
+  if (!Number.isFinite(scale) || height * config.placement.text.scale < MIN_LETTERING_HEIGHT_MM) { context.restore(); throw new Error(t('„{0}“ wird kleiner als 1,15 mm. Bitte Beschriftung kürzen oder eine schmalere Schrift wählen.',text)); }
   const front=config.side==='front', textFrame=frame(front?zone.centerX:19.75,8.5,width,height,front?-90:0,config.placement.text);
   moveContext(context,textFrame,config.placement.text.scale);
   context.scale(scale, scale);
@@ -466,6 +467,9 @@ export async function renderPreview(input, { draft=false }={}) {
   if(config.fontFamily==='brush' && !config.lettering && labels.some(l=>l.displayText && !brushSupports(l.displayText)))warnings.push(t('Atelier Pinsel deckt einzelne Zeichen dieser Serie nicht ab. Die betreffenden Namen erscheinen vollständig in der lokalen Standardschrift.'));
   if(config.mode==='laser'&&!style.ink&&!config.artDataUrl)warnings.push(t('Übernommenes Motiv aus einem älteren Projekt. Wähle im Archiv eine Zeichnung für die Gravur.'));
   return {
+    minimumNamePercent: rendered.textHeightMm
+      ? Math.max(25, Math.ceil(100 * MIN_LETTERING_HEIGHT_MM * config.placement.text.scale / rendered.textHeightMm))
+      : 25,
     frames:rendered.frames,placementUrl,dataUrl, svg: svgFromPng(dataUrl, labels[0].displayText, config.mode, layer), label: labels[0].displayText,
     labels, productionAllowed: !draft && preparedJob.productionAllowed, requirements: preparedJob.requirements,
     physical: { widthMm: 32, heightMm: 17 }, textHeightMm: rendered.textHeightMm, textBoundsMm: rendered.textBoundsMm,

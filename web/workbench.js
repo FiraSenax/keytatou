@@ -24,7 +24,9 @@ async function raster(file,size){
 }
 
 export function workbench({state,ui,edit,schedule,availability,doExport,download,toast}){
-  let target='text',drag=null,running=false,stamp=0,markVersion=0,selectKey='',group=null;
+  let target='text',drag=null,markVersion=0,selectKey='',group=null;
+  let requestedDraft = null;
+  let renderingDraft = false;
   const undo=[],redo=[],pos=()=>state.placement[target];
   const snap=()=>({placement:structuredClone(state.placement),mark:state.mark,target});
   const remember=before=>{undo.push(before);if(undo.length>24)undo.shift();redo.length=0;};
@@ -42,25 +44,56 @@ export function workbench({state,ui,edit,schedule,availability,doExport,download
   function reset(){
     finish();markVersion++;group=null;undo.length=0;redo.length=0;
   }
-  function drawFrame(proof){
-    const box=proof?.frames?.[target],node=$('drag-frame');
-    node.hidden=!box;
-    if(!box)return;
-    Object.assign(node.style,{left:(100*box.cx/32)+'%',top:(100*box.cy/17)+'%',
-      width:(100*box.width/32)+'%',height:(100*box.height/17)+'%',
-      transform:'translate(-50%,-50%) rotate('+box.angle+'deg)'});
+  function syncNameControls(proof) {
+    const {x, y, scale} = state.placement.text;
+    const percent = Math.round(scale * 100);
+    const hasName = state.numbering.enabled || state.names.some(name => name.trim());
+    const slider = $('name-scale');
+    slider.min = Math.min(percent, proof?.minimumNamePercent ?? 25);
+    slider.value = percent;
+    slider.setAttribute('aria-valuetext', percent + ' %');
+    $('name-scale-value').value = percent + ' %';
+    slider.disabled = !ui.ready || !hasName;
+    $('move-name').disabled = slider.disabled;
+    $('center-name').disabled = slider.disabled || (x === 0 && y === 0);
   }
-  async function draft(){
-    if(running||!drag)return;
-    running=true;const start=stamp,token=drag,revision=ui.previewRevision;
-    try{
-      const proof=await renderPreview(state,{draft:true});
-      if(token===drag&&revision===ui.previewRevision){
-        $('key-preview').src=state.mode==='laser'&&ui.view==='hardware'?proof.dataUrl:proof.placementUrl;
+  function drawFrame(proof) {
+    syncNameControls(proof);
+    const box = proof?.frames?.[target];
+    const direct = $('arrangement').hidden;
+    const surface = $('drag-surface');
+    surface.classList.toggle('direct-name', direct);
+    surface.classList.toggle('dragging', Boolean(drag));
+    surface.setAttribute('aria-label', direct ? t('Name verschieben') : t('Ebene verschieben'));
+    $('arr-handle').title = direct ? t('Schriftgröße ändern') : t('Drehen und skalieren');
+    surface.hidden = !box;
+    const node = $('drag-frame');
+    node.hidden = !box;
+    if (!box) return;
+    Object.assign(node.style, {
+      left: (100 * box.cx / 32) + '%', top: (100 * box.cy / 17) + '%',
+      width: (100 * box.width / 32) + '%', height: (100 * box.height / 17) + '%',
+      transform: 'translate(-50%,-50%) rotate(' + box.angle + 'deg)'
+    });
+  }
+  // Coalesce pointer and slider input. A newer final render invalidates a
+  // pending low-resolution preview through the shared revision counter.
+  async function draft() {
+    requestedDraft = ui.previewRevision;
+    if (renderingDraft) return;
+    renderingDraft = true;
+    try {
+      while (requestedDraft !== null) {
+        const revision = requestedDraft;
+        requestedDraft = null;
+        const proof = await renderPreview(state, {draft:true});
+        if (revision !== ui.previewRevision) continue;
+        const laserFile = state.mode === 'laser' && ui.view === 'hardware';
+        $('key-preview').src = laserFile ? proof.dataUrl : proof.placementUrl;
         drawFrame(proof);
       }
-    }catch{ /* The final render reports localized errors. */ }
-    finally{running=false;if(drag&&stamp!==start)requestAnimationFrame(draft);}
+    } catch { /* The full preview reports any input errors. */ }
+    finally { renderingDraft = false; }
   }
   function finish(cancel=false){
     if(!drag)return;
@@ -75,9 +108,11 @@ export function workbench({state,ui,edit,schedule,availability,doExport,download
   }
   function sync(except){
     $('open-sticker').hidden=state.mode==='laser';
-    const opened=!$('arrangement').hidden,mark=state.mark,none=target==='mark'&&!mark;
+    const opened=!$('arrangement').hidden,mark=state.mark;
+    if (!opened) target = 'text';
+    const none = target === 'mark' && !mark;
     $('open-arrange').setAttribute('aria-expanded',String(opened));
-    $('drag-surface').hidden=!opened||none;
+
     for(const button of targets())button.setAttribute('aria-pressed',String(button.dataset.target===target));
     $('mark-choices').hidden=$('mark-palette').hidden=target!=='mark';
     $('mark-color-field').hidden=target!=='mark'||!mark?.styleId||state.mode==='laser';
@@ -111,10 +146,35 @@ export function workbench({state,ui,edit,schedule,availability,doExport,download
     }
     $('place-reset').disabled=none;
     $('arr-undo').disabled=!undo.length;$('arr-redo').disabled=!redo.length;
-    if(!drag)drawFrame(ui.preview);
+    if (drag) syncNameControls(ui.preview);
+    else drawFrame(ui.preview);
   }
   function bind(){
     const node=$('drag-surface');
+    const size = $('name-scale');
+    size.oninput = () => {
+      target = 'text';
+      change(() => { state.placement.text.scale = size.valueAsNumber / 100; }, 'name-scale');
+      draft();
+    };
+    size.onchange = size.onblur = () => { group = null; };
+    $('move-name').onclick = () => {
+      finish();
+      group = null;
+      target = 'text';
+      $('arrangement').hidden = false;
+      sync();
+      $('key-wrap').scrollIntoView({block:'center', inline:'nearest'});
+      node.focus({preventScroll:true});
+    };
+    $('center-name').onclick = () => {
+      finish();
+      target = 'text';
+      change(() => {
+        state.placement.text.x = 0;
+        state.placement.text.y = 0;
+      });
+    };
     $('open-arrange').onclick=()=>{finish();$('arrangement').hidden=!$('arrangement').hidden;sync()};
     for(const b of targets())b.onclick=()=>{finish();group=null;target=b.dataset.target;sync()};
     for(const k of fields){
@@ -157,23 +217,30 @@ export function workbench({state,ui,edit,schedule,availability,doExport,download
       group=null;node.focus({preventScroll:true});node.setPointerCapture(e.pointerId);
       const rect=node.getBoundingClientRect(),box=ui.preview.frames[target];
       const centre=e.target.id==='arr-handle'?{x:rect.left+rect.width*box.cx/32,y:rect.top+rect.height*box.cy/17}:null;
-      drag={before:snap(),id:e.pointerId,x:e.clientX,y:e.clientY,rect,centre,moved:false};
+      drag={before:snap(),id:e.pointerId,x:e.clientX,y:e.clientY,rect,centre,moved:false,
+        sizeOnly:centre && $('arrangement').hidden};
     };
     node.onpointermove=e=>{
       if(drag?.id!==e.pointerId)return;
       const start=drag.before.placement[target];
-      const x=offset(start.x+32*(e.clientX-drag.x)/drag.rect.width,32),y=offset(start.y+17*(e.clientY-drag.y)/drag.rect.height,17);
       if(drag.centre){
         const {x:cx,y:cy}=drag.centre,ax=drag.x-cx,ay=drag.y-cy,bx=e.clientX-cx,by=e.clientY-cy;
-        const angle=Math.atan2(ax*by-ay*bx,ax*bx+ay*by)*180/Math.PI;
-        pos().rotation=((Math.round(start.rotation+angle)+540)%360)-180;
-        if(!e.shiftKey)pos().scale=clamp(Math.round(100*start.scale*Math.hypot(bx,by)/Math.max(1,Math.hypot(ax,ay)))/100,.25,3);
+        if (!drag.sizeOnly) {
+          const angle=Math.atan2(ax*by-ay*bx,ax*bx+ay*by)*180/Math.PI;
+          pos().rotation=((Math.round(start.rotation+angle)+540)%360)-180;
+        }
+        if (drag.sizeOnly || !e.shiftKey) {
+          const percent = Math.round(100 * start.scale * Math.hypot(bx,by) / Math.max(1,Math.hypot(ax,ay)));
+          const minimum = drag.sizeOnly ? Number($('name-scale').min) : 25;
+          pos().scale = clamp(percent, minimum, 300) / 100;
+        }
       }else{
+        const x=offset(start.x+32*(e.clientX-drag.x)/drag.rect.width,32),y=offset(start.y+17*(e.clientY-drag.y)/drag.rect.height,17);
         if(x===pos().x&&y===pos().y)return;
         pos().x=x;pos().y=y;
       }
       if(!drag.moved){drag.moved=true;ui.previewRevision++;clearTimeout(ui.previewTimer);availability(false);}
-      stamp++;sync();draft();
+      sync();draft();
     };
     node.onpointerup=e=>{if(drag?.id===e.pointerId)finish()};
     node.onpointercancel=e=>{if(drag?.id===e.pointerId)finish(true)};
