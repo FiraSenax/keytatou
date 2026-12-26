@@ -26,6 +26,6 @@
   },
   "type": "module",
   "devDependencies": {
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }
